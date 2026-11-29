@@ -1,6 +1,6 @@
 """FF LONG BIO bot (@FFBioMakerBot).
 
-Sets a long Free Fire profile bio (up to 280 chars, 3 lines) on the user's
+Sets a Free Fire profile bio (max 50 chars, measured) on the user's
 own account, through our own token -> JWT -> UpdateSocialBasicInfo flow.
 No third-party site or seller backend ever touches the credentials.
 
@@ -63,7 +63,11 @@ CREDENTIAL = "custom.telegram-bot-ffbio"
 SESSION_TTL = 600          # seconds a minted JWT waits for the bio text
 COOLDOWN = 60              # seconds between credential attempts per user
 MAX_DAT_BYTES = 64 * 1024  # guest100067.dat is ~200 bytes; cap generously
-MAX_BIO_CHARS = 280
+# Measured against the live server 2026-11-29: UpdateSocialBasicInfo accepts 50
+# characters and rejects 51+ with 400 BR_SOCIAL_SIGNATURE_TOO_LONG. The count is in
+# CHARACTERS, not bytes (48 Bengali chars = 138 bytes passed), and format tags such as
+# [FF0000] count toward it at 8 characters each.
+MAX_BIO_CHARS = 50
 MAX_BIO_LINES = 3
 
 STAGE_BN = {
@@ -78,7 +82,7 @@ STAGE_BN = {
 START_TEXT = (
     "👋 স্বাগতম! আমি *FF LONG BIO* বট।\n\n"
     "আমি আপনার Free Fire অ্যাকাউন্টে লম্বা বায়ো বসিয়ে দিতে পারি — "
-    "সর্বোচ্চ ২৮০ অক্ষর, ৩ লাইন পর্যন্ত, ফরম্যাট কোডসহ।\n\n"
+    "সর্বোচ্চ ৫০ অক্ষর (ফরম্যাট কোডসহ), ৩ লাইন পর্যন্ত।\n\n"
     "শুরু করার দুটি উপায়:\n"
     "1️⃣ আপনার অ্যাকাউন্টের *access token* টেক্সট হিসেবে পাঠান, অথবা\n"
     "2️⃣ *guest100067.dat* ফাইলটি ডকুমেন্ট হিসেবে পাঠান।\n\n"
@@ -97,7 +101,7 @@ ACCOUNT_OK_TEXT = (
     "👤 {name}\n"
     "🆔 UID: {account_id}\n\n"
     "এবার আপনার বায়োর লেখাটি ঠিক যেমন চান তেমন করে পাঠান "
-    "(সর্বোচ্চ ২৮০ অক্ষর, ৩ লাইন)।\n"
+    "(সর্বোচ্চ ৫০ অক্ষর, ফরম্যাট কোডসহ)।\n"
     "ফরম্যাট কোড চলবে: [RRGGBB] রঙ, [B] বোল্ড, [I] ইটালিক, "
     "[U] আন্ডারলাইন, [C] গ্লো।\n"
     "বাতিল করতে /cancel পাঠান।"
@@ -175,8 +179,9 @@ def _validate_bio(text: str) -> str | None:
     if not text.strip():
         return "বায়ো খালি পাঠানো যাবে না। আপনার বায়োর লেখাটি পাঠান।"
     if len(text) > MAX_BIO_CHARS:
-        return (f"বায়ো বেশি লম্বা: {len(text)} অক্ষর। "
-                f"সর্বোচ্চ {MAX_BIO_CHARS} অক্ষর রাখুন।")
+        return (f"বায়ো বেশি লম্বা: {len(text)} অক্ষর, সার্ভার সর্বোচ্চ "
+                f"{MAX_BIO_CHARS} নেয়। প্রতিটি রঙের কোড (যেমন [FF0000]) ৮ অক্ষর "
+                f"খায়, তাই কোড কমিয়ে বা লেখা ছোট করে আবার পাঠান।")
     if len(text.split("\n")) > MAX_BIO_LINES:
         return f"বায়োতে সর্বোচ্চ {MAX_BIO_LINES} লাইন রাখা যাবে।"
     return None
