@@ -151,8 +151,7 @@ async def _begin_flow(update: Update, user_id: int, resolver, *args) -> None:
         await update.message.reply_text(_stage_fail_text(err))
         return
     account_id = int(res["account_id"])
-    name = None
-      
+    name = None      
     try:
         prof = await asyncio.to_thread(
             ff_flow.fetch_profile, res["url"], res["jwt"], account_id)
