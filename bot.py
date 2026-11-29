@@ -286,7 +286,7 @@ async def on_document(update: Update,
     for attempt in range(3):
         try:
             tg_file = await context.bot.get_file(doc.file_id)
-            raw = await tg_file.download_as_byte_array()
+            raw = await tg_file.download_as_bytearray()
             break
         except Exception as err:  # proxy hiccups are common; retry a few times
             last_err = err
