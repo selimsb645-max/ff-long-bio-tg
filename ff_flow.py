@@ -500,4 +500,4 @@ def set_bio(base: str, jwt: str, bio_text: str) -> None:
             last = type(e).__name__
         log.warning("setbio attempt %d failed: %s", attempt + 1, last)
       time.sleep(0.6 * (attempt + 1))
-    raise FlowError("setbio", last)
+      raise FlowError("setbio", last)
