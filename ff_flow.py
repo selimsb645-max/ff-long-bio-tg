@@ -480,9 +480,10 @@ def set_bio(base: str, jwt: str, bio_text: str) -> None:
         "Expect": "100-continue",
         "X-Unity-Version": "2018.4.11f1",
         "X-GA": "v1 1",
+        "X-GA-SV": str(int(time.time())),
         "ReleaseVersion": RELEASE_VERSION,
         "Content-Type": "application/x-www-form-urlencoded",
-        "User-Agent": BIO_UA,
+        "User-Agent": API_UA,
         "Connection": "Keep-Alive",
         "Accept-Encoding": "gzip",
         "Authorization": f"Bearer {jwt}",
@@ -495,7 +496,8 @@ def set_bio(base: str, jwt: str, bio_text: str) -> None:
             if r.status_code == 200:
                 log.info("setbio ok (route %s)", label)
                 return
-            last = f"HTTP {r.status_code}"
+            snippet = (r.text or "")[:120].replace("\n", " ")
+            last = f"HTTP {r.status_code} {snippet}".strip()
         except Exception as e:
             last = type(e).__name__
         log.warning("setbio attempt %d failed: %s", attempt + 1, last)
