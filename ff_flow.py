@@ -498,5 +498,6 @@ def set_bio(base: str, jwt: str, bio_text: str) -> None:
             last = f"HTTP {r.status_code}"
         except Exception as e:
             last = type(e).__name__
-        time.sleep(0.6 * (attempt + 1))
+        log.warning("setbio attempt %d failed: %s", attempt + 1, last)
+      time.sleep(0.6 * (attempt + 1))
     raise FlowError("setbio", last)
