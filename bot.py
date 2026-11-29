@@ -146,11 +146,13 @@ async def _begin_flow(update: Update, user_id: int, resolver, *args) -> None:
     try:
         res = await asyncio.to_thread(resolver, *args)
     except FlowError as err:
-        logger.info("user %s flow failed at stage %s", user_id, err.stage)
+        logger.info("user %s flow failed at stage %s (%s)",
+                    user_id, err.stage, err.detail)                    
         await update.message.reply_text(_stage_fail_text(err))
         return
     account_id = int(res["account_id"])
     name = None
+      
     try:
         prof = await asyncio.to_thread(
             ff_flow.fetch_profile, res["url"], res["jwt"], account_id)
@@ -193,8 +195,8 @@ async def _handle_bio(update: Update, user_id: int, sess: dict,
         await asyncio.to_thread(ff_flow.set_bio, base, jwt, text)
     except FlowError as flow_err:
         _wipe(user_id)
-        logger.info("user %s setbio failed at stage %s",
-                    user_id, flow_err.stage)
+        logger.info("user %s setbio failed at stage %s (%s)",
+                    user_id, flow_err.stage, flow_err.detail)
         await update.message.reply_text(_stage_fail_text(flow_err))
         return
     verified = False
