@@ -1,30 +1,53 @@
-# ff-long-bio-tg
+# FF LONG BIO Bot (@FFBioMakerBot)
 
-Free Fire long bio generator, delivered as a Telegram bot.
+A Telegram bot that sets a long Free Fire profile bio (up to 280 chars,
+3 lines, with formatting codes) on the user's own account, through our
+own access-token -> JWT -> UpdateSocialBasicInfo flow. No third-party
+site or seller backend ever touches the credentials.
 
-Status: repository created 2026-11-29, scaffolding pending owner's brief.
+Two ways in (private chats only):
 
-## What this is meant to do (to be confirmed)
+1. The user pastes their Free Fire access token as a text message.
+2. The user uploads `guest100067.dat` as a document. The file is parsed
+   in memory only (guest_uid + guest_password) and never written to
+   disk, logged or echoed back.
 
-A user opens the bot, picks a style, and receives a long Free Fire bio
-(multi-line profile text) they can paste into the game. Nothing here is
-decided yet; the sections below are placeholders until the owner confirms
-the exact behaviour.
+Sessions live in memory only and are wiped as soon as the bio is set or
+the flow fails. Nothing about a token, a password or a JWT is ever
+logged.
 
-## Planned layout
+## Hosting: GitHub Actions (24/7)
 
-```
-bot/            Telegram handlers, command routing
-generator/      bio text generation (templates + variation rules)
-data/           bio templates, banned-word list, style presets
-tests/          offline tests that need no Telegram connection
-.github/        CI
-```
+Runs exactly like the FF like bot: `.github/workflows/keep-bio-bot-alive.yml`
+starts on `workflow_dispatch` and an hourly cron, each job runs up to
+355 minutes, and a Redispatch step at the end of every job chains the
+next run. The concurrency group `ff-bio-bot` (cancel-in-progress: false)
+keeps exactly one job alive at a time.
 
-## Rules for this repo
+### Required secret
 
-- No bot token, chat id or any secret in the repository. Use environment
-  variables or repository secrets only.
-- Bengali is the default language for owner-facing docs; bot replies follow
-  the language the user picks.
-- Every claim in the README must be true of the code that exists.
+- `BOT_TOKEN` — the Telegram bot token for @FFBioMakerBot
+  (Settings -> Secrets and variables -> Actions). The token is never
+  stored in this repository; `bot.py` reads it from the `BOT_TOKEN`
+  environment variable that the workflow injects.
+
+GitHub runners reach Telegram and Garena directly, so no proxy
+environment is set in the workflow; the route logic in `ff_flow.py`
+health-checks `BD_PROXY_URL` when present and otherwise goes direct.
+
+## Running on the local VM (fallback)
+
+When `BOT_TOKEN` is not set, `bot.py` falls back to the
+`dynamic_credentials` surrogate for the registered
+`custom.telegram-bot-ffbio` connection (the Muse VM setup used by the
+systemd `bio-bot` service). That path needs the Muse connector
+runtime; on plain machines just set `BOT_TOKEN`.
+
+## Files
+
+- `bot.py` — Telegram handlers, session state machine, Bengali UI
+- `ff_flow.py` — token/guest -> JWT flow, UpdateSocialBasicInfo, verify
+- `ff_majorlogin.py` — proven MajorLogin implementation
+- `garena_hosts.py` — Garena host resolution helpers
+- `dynamic_credentials.py` — VM-only token surrogate helper (unused on Actions)
+- `run.sh` — restart loop used by the workflow
